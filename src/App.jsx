@@ -24,8 +24,14 @@ const PAGE_SIZE = 3;
 
 export default function App() {
   const [expenses, setExpenses] = useState(STARTING_EXPENSES);
-  const [query, setQuery] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('All');
+  const [query, setQuery] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('search') || '';
+  });
+  const [categoryFilter, setCategoryFilter] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('category') || 'All';
+  });
   const [page, setPage] = useState(1);
   const [secondsOpen, setSecondsOpen] = useState(0);
   const [serverMatches, setServerMatches] = useState(null);
@@ -37,11 +43,42 @@ export default function App() {
     return () => clearInterval(tick);
   }, []);
 
-  const activeView = { search: query, category: categoryFilter };
+  // Sync state to URL Query Parameters (search and category filters)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const currentSearch = params.get('search') || '';
+    const currentCategory = params.get('category') || 'All';
+
+    if (currentSearch !== query || currentCategory !== categoryFilter) {
+      const newParams = new URLSearchParams();
+      if (query) newParams.set('search', query);
+      if (categoryFilter !== 'All') newParams.set('category', categoryFilter);
+
+      const newSearch = newParams.toString();
+      const newUrl = `${window.location.pathname}${newSearch ? '?' + newSearch : ''}`;
+
+      if (currentCategory !== categoryFilter) {
+        window.history.pushState({ query, categoryFilter }, '', newUrl);
+      } else {
+        window.history.replaceState({ query, categoryFilter }, '', newUrl);
+      }
+    }
+  }, [query, categoryFilter]);
+
+  // Listen to browser back/forward buttons (popstate) to restore active filters
+  useEffect(() => {
+    const handlePopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      setQuery(params.get('search') || '');
+      setCategoryFilter(params.get('category') || 'All');
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   useEffect(() => {
     setPage(1); // back to page 1 whenever the view changes
-  }, [activeView]);
+  }, [query, categoryFilter]);
 
   useEffect(() => {
     if (query.trim() === '') { setServerMatches(null); return; }
