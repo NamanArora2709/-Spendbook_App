@@ -8,3 +8,9 @@
   1. Built the application using `npm run build` to ensure no compilation errors.
   2. Verified manually by clicking the "Next" button and confirming the page transitions correctly to page 2 and stays there.
   3. Checked that changing the search query or category filter correctly resets the page back to 1.
+
+## Defect 2: Reimbursed Toggle State Mutation
+- **Symptom**: Clicking the "Reimbursed" checkbox for an expense does not visually update the checkbox.
+- **Root Cause**: `toggleReimbursed` directly mutates the properties of the expense object (`x.reimbursed = !x.reimbursed`) and then calls `setExpenses(expenses)`. Since React uses referential equality (`Object.is`) to check if the state value has changed, and we passed the same array reference (`expenses`) to `setExpenses`, React detects no change and does not trigger a re-render.
+- **Fix**: Replaced the mutation with a functional mapping pattern: `setExpenses(expenses.map((it) => it.id === x.id ? { ...it, reimbursed: !it.reimbursed } : it))`. This creates and returns a brand-new array and object reference, triggering the necessary re-render and UI update.
+- **Verification**: Built the project, started the dev server, checked/unchecked the reimbursed checkboxes, and confirmed they instantly update.
