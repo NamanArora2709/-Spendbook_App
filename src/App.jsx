@@ -141,8 +141,8 @@ export default function App() {
         <p className="matches">Server search: {serverMatches.length} match(es) for "{query}"</p>
       )}
       <ul className="rows">
-        {shown.map((x, index) => (
-          <ExpenseRow key={index} expense={x}
+        {shown.map((x) => (
+          <ExpenseRow key={x.id} expense={x}
             onToggle={() => toggleReimbursed(x)} onRemove={() => removeExpense(x)} />
         ))}
       </ul>

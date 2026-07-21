@@ -14,3 +14,9 @@
 - **Root Cause**: `toggleReimbursed` directly mutates the properties of the expense object (`x.reimbursed = !x.reimbursed`) and then calls `setExpenses(expenses)`. Since React uses referential equality (`Object.is`) to check if the state value has changed, and we passed the same array reference (`expenses`) to `setExpenses`, React detects no change and does not trigger a re-render.
 - **Fix**: Replaced the mutation with a functional mapping pattern: `setExpenses(expenses.map((it) => it.id === x.id ? { ...it, reimbursed: !it.reimbursed } : it))`. This creates and returns a brand-new array and object reference, triggering the necessary re-render and UI update.
 - **Verification**: Built the project, started the dev server, checked/unchecked the reimbursed checkboxes, and confirmed they instantly update.
+
+## Defect 3: Unstable List Keys in Row Rendering
+- **Symptom**: When deleting an expense, or filtering/sorting items, local input states (like the "Add a note..." input field in `ExpenseRow`) get associated with the wrong items (e.g. if you write a note on item 1 and then delete item 1, the note erroneously remains on the new item 1).
+- **Root Cause**: The component was rendering `ExpenseRow` elements with `key={index}` in the `map` loop. React uses key values to maintain identity matches between virtual DOM elements and physical DOM nodes. When items are added, removed, or re-ordered, their array indices change, causing React to mismatch DOM elements and preserve internal state in the wrong DOM positions.
+- **Fix**: Replaced `key={index}` with `key={x.id}`, relying on the stable, unique identifier of the expense object itself. This guarantees that each row's DOM structure and local state are correctly preserved across adds, deletes, and filter updates.
+- **Verification**: Built the application, started the dev server, typed a note in a row, deleted an adjacent row, and verified the note remains pinned to the correct row instead of shifting.
