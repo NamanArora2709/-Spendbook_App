@@ -23,7 +23,10 @@ function lookupExpenses(q, expenses) {
 const PAGE_SIZE = 3;
 
 export default function App() {
-  const [expenses, setExpenses] = useState(STARTING_EXPENSES);
+  const [expenses, setExpenses] = useState(() => {
+    const saved = localStorage.getItem('expenses');
+    return saved !== null ? JSON.parse(saved) : STARTING_EXPENSES;
+  });
   const [query, setQuery] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     return params.get('search') || '';
@@ -90,6 +93,10 @@ export default function App() {
       active = false;
     };
   }, [query, expenses]);
+
+  useEffect(() => {
+    localStorage.setItem('expenses', JSON.stringify(expenses));
+  }, [expenses]);
 
   const visible = expenses
     .filter((x) => x.description.toLowerCase().includes(query.toLowerCase()))
