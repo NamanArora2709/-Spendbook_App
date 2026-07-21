@@ -82,7 +82,15 @@ export default function App() {
 
   useEffect(() => {
     if (query.trim() === '') { setServerMatches(null); return; }
-    lookupExpenses(query, expenses).then((found) => setServerMatches(found));
+    let active = true;
+    lookupExpenses(query, expenses).then((found) => {
+      if (active) {
+        setServerMatches(found);
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [query, expenses]);
 
   const visible = expenses
