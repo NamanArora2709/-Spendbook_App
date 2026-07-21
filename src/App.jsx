@@ -35,8 +35,6 @@ export default function App() {
   const [page, setPage] = useState(1);
   const [secondsOpen, setSecondsOpen] = useState(0);
   const [serverMatches, setServerMatches] = useState(null);
-  const [draftText, setDraftText] = useState('');
-  const [draftNum, setDraftNum] = useState('');
 
   useEffect(() => {
     const tick = setInterval(() => setSecondsOpen(secondsOpen => secondsOpen + 1), 1000);
@@ -107,33 +105,18 @@ export default function App() {
     setExpenses(expenses.filter((it) => it.id !== x.id));
   }
 
-  function NewExpenseForm() {
-    function submit(e) {
-      e.preventDefault();
-      if (draftText.trim() === '' || Number(draftNum) <= 0) return;
-      setExpenses([
-        { id: Date.now(), description: draftText.trim(), category: 'Food', amount: Number(draftNum), reimbursed: false },
-        ...expenses,
-      ]);
-      setDraftText('');
-      setDraftNum('');
-    }
-    return (
-      <form className="new-entry" onSubmit={submit}>
-        <input placeholder="What was it for?" value={draftText}
-          onChange={(e) => setDraftText(e.target.value)} />
-        <input placeholder="Amount (₹)" type="number" value={draftNum}
-          onChange={(e) => setDraftNum(e.target.value)} />
-        <button type="submit">Add expense</button>
-      </form>
-    );
+  function addExpense(description, amount) {
+    setExpenses(prev => [
+      { id: Date.now(), description, category: 'Food', amount, reimbursed: false },
+      ...prev,
+    ]);
   }
 
   return (
     <div className="app">
       <h1>Spendbook</h1>
       <p className="timer">Time on page: {secondsOpen}s</p>
-      <NewExpenseForm />
+      <NewExpenseForm onAdd={addExpense} />
       <div className="filters">
         <input placeholder="Search expenses..." value={query}
           onChange={(e) => setQuery(e.target.value)} />
@@ -160,6 +143,29 @@ export default function App() {
         <button disabled={page >= pageCount} onClick={() => setPage(page + 1)}>Next</button>
       </div>
     </div>
+  );
+}
+
+function NewExpenseForm({ onAdd }) {
+  const [draftText, setDraftText] = useState('');
+  const [draftNum, setDraftNum] = useState('');
+
+  function submit(e) {
+    e.preventDefault();
+    if (draftText.trim() === '' || Number(draftNum) <= 0) return;
+    onAdd(draftText.trim(), Number(draftNum));
+    setDraftText('');
+    setDraftNum('');
+  }
+
+  return (
+    <form className="new-entry" onSubmit={submit}>
+      <input placeholder="What was it for?" value={draftText}
+        onChange={(e) => setDraftText(e.target.value)} />
+      <input placeholder="Amount (₹)" type="number" value={draftNum}
+        onChange={(e) => setDraftNum(e.target.value)} />
+      <button type="submit">Add expense</button>
+    </form>
   );
 }
 
