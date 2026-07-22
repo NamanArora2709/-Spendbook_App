@@ -112,6 +112,12 @@ export default function App() {
   const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
   const shown = visible.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
+  useEffect(() => {
+    if (page > pageCount) {
+      setPage(pageCount);
+    }
+  }, [page, pageCount]);
+
   function toggleReimbursed(x) {
     setExpenses(expenses.map((it) => it.id === x.id ? { ...it, reimbursed: !it.reimbursed } : it));
   }
