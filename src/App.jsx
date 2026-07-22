@@ -20,6 +20,38 @@ function lookupExpenses(q, expenses) {
   });
 }
 
+function getValidExpenses(parsed) {
+  if (!Array.isArray(parsed)) return null;
+  const seenIds = new Set();
+  const valid = [];
+  for (const item of parsed) {
+    if (!item || typeof item !== 'object') continue;
+    
+    const id = item.id;
+    if (id === undefined || id === null) continue;
+    const idStr = String(id);
+    if (seenIds.has(idStr)) continue;
+    seenIds.add(idStr);
+
+    if (typeof item.description !== 'string') continue;
+    if (typeof item.category !== 'string') continue;
+
+    const amt = Number(item.amount);
+    if (isNaN(amt) || amt <= 0) continue;
+
+    if (typeof item.reimbursed !== 'boolean') continue;
+
+    valid.push({
+      id: item.id,
+      description: item.description,
+      category: item.category,
+      amount: amt,
+      reimbursed: item.reimbursed
+    });
+  }
+  return valid;
+}
+
 const PAGE_SIZE = 3;
 
 export default function App() {
@@ -28,7 +60,8 @@ export default function App() {
       const saved = localStorage.getItem('expenses');
       if (saved !== null) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
+        const validated = getValidExpenses(parsed);
+        if (validated !== null) return validated;
       }
     } catch (e) {
       console.error("Error parsing expenses from localStorage:", e);
@@ -172,15 +205,27 @@ function NewExpenseForm({ onAdd }) {
   const [draftText, setDraftText] = useState('');
   const [draftNum, setDraftNum] = useState('');
 
-  const isDescriptionInvalid = draftText.trim() === '';
-  const isAmountInvalid = draftNum === '' || Number(draftNum) <= 0 || isNaN(Number(draftNum));
+  const trimmedText = draftText.trim();
+  const isDescriptionInvalid = trimmedText === '';
+
+  const trimmedNum = draftNum.trim();
+  const isNumEmpty = trimmedNum === '';
+  const numValue = Number(trimmedNum);
+  const isNumNan = isNaN(numValue);
+  const isNumZeroOrNegative = !isNumNan && numValue <= 0;
+  const isAmountInvalid = isNumEmpty || isNumNan || isNumZeroOrNegative;
+
   const isDisabled = isDescriptionInvalid || isAmountInvalid;
 
   let validationMessage = '';
   if (isDescriptionInvalid) {
-    validationMessage = 'Description is required.';
-  } else if (isAmountInvalid) {
-    validationMessage = 'Amount must be greater than ₹0.';
+    validationMessage = 'Description is required and cannot be empty.';
+  } else if (isNumEmpty) {
+    validationMessage = 'Amount is required.';
+  } else if (isNumNan) {
+    validationMessage = 'Amount must be a valid number.';
+  } else if (isNumZeroOrNegative) {
+    validationMessage = 'Amount must be a positive number greater than ₹0.';
   }
 
   function submit(e) {
