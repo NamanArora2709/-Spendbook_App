@@ -172,9 +172,20 @@ function NewExpenseForm({ onAdd }) {
   const [draftText, setDraftText] = useState('');
   const [draftNum, setDraftNum] = useState('');
 
+  const isDescriptionInvalid = draftText.trim() === '';
+  const isAmountInvalid = draftNum === '' || Number(draftNum) <= 0 || isNaN(Number(draftNum));
+  const isDisabled = isDescriptionInvalid || isAmountInvalid;
+
+  let validationMessage = '';
+  if (isDescriptionInvalid) {
+    validationMessage = 'Description is required.';
+  } else if (isAmountInvalid) {
+    validationMessage = 'Amount must be greater than ₹0.';
+  }
+
   function submit(e) {
     e.preventDefault();
-    if (draftText.trim() === '' || Number(draftNum) <= 0) return;
+    if (isDisabled) return;
     onAdd(draftText.trim(), Number(draftNum));
     setDraftText('');
     setDraftNum('');
@@ -186,7 +197,12 @@ function NewExpenseForm({ onAdd }) {
         onChange={(e) => setDraftText(e.target.value)} />
       <input placeholder="Amount (₹)" type="number" value={draftNum}
         onChange={(e) => setDraftNum(e.target.value)} />
-      <button type="submit">Add expense</button>
+      <button type="submit" disabled={isDisabled}>Add expense</button>
+      {validationMessage && (
+        <span className="validation-error" style={{ color: '#e53e3e', fontSize: '0.875rem', marginLeft: '10px' }}>
+          {validationMessage}
+        </span>
+      )}
     </form>
   );
 }
