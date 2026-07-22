@@ -24,8 +24,16 @@ const PAGE_SIZE = 3;
 
 export default function App() {
   const [expenses, setExpenses] = useState(() => {
-    const saved = localStorage.getItem('expenses');
-    return saved !== null ? JSON.parse(saved) : STARTING_EXPENSES;
+    try {
+      const saved = localStorage.getItem('expenses');
+      if (saved !== null) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch (e) {
+      console.error("Error parsing expenses from localStorage:", e);
+    }
+    return STARTING_EXPENSES;
   });
   const [query, setQuery] = useState(() => {
     const params = new URLSearchParams(window.location.search);
